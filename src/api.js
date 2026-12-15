@@ -68,7 +68,7 @@ app.post("/api/login", async (req, res) => {
 // DiscordIdResponse requires both success and discord_id (Long).
 // Return the snowflake as a decimal string so JavaScript cannot round it.
 app.get("/api/discord-id", (_req, res) => {
-  const configured = String(process.env.PUBLIC_DISCORD_ID || "0").trim();
+  const configured = String(process.env.PUBLIC_DISCORD_ID || process.env.DISCORD_CLIENT_ID || "0").trim();
   const discordId = /^\d+$/.test(configured) ? configured : "0";
   res.type("application/json").send('{"success":true,"discord_id":' + discordId + '}');
 });
