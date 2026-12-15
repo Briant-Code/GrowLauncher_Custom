@@ -7,9 +7,11 @@
   "scripts": {
     "start": "node src/api.js",
     "start:bot": "node src/bot.js",
-    "check": "node --check src/api.js && node --check src/bot.js && node --check src/db.js && node --check src/security.js"
+    "check": "node --check src/api.js && node --check src/catalog.js && node --check src/bot.js && node --check src/db.js && node --check src/security.js && node --check src/user.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "discord.js": "^14.21.0",
