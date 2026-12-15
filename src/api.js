@@ -3,7 +3,7 @@ import helmet from "helmet";
 import bcrypt from "bcryptjs";
 import { pool, initDb } from "./db.js";
 import { createToken, requireAuth } from "./security.js";
-import { toUserDto } from "./user.js";
+import { toLoginUserDto, toUserModel } from "./user.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -25,9 +25,7 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-// Shape confirmed from the supplied DEX:
-// LoginRequest = { discord_id, password }
-// LoginResponse = { success, message, token, user }
+// LoginResponse.user is UserDto (discord_id is a 32-bit local app user ID).
 app.post("/api/login", async (req, res) => {
   const discordId = String(req.body?.discord_id ?? "").trim();
   const password = String(req.body?.password ?? "");
@@ -58,7 +56,7 @@ app.post("/api/login", async (req, res) => {
       success: true,
       message: "Login berhasil",
       token,
-      user: toUserDto(row)
+      user: toLoginUserDto(row)
     });
   } catch (error) {
     console.error("login error:", error.message);
@@ -68,40 +66,71 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// The app calls this endpoint without parameters. The DEX shows a numeric
-// getDiscordId() value and falls back to 0 if this call fails.
+// DiscordIdResponse requires both success and discord_id (Long).
+// Return the snowflake as a decimal string so JavaScript cannot round it.
 app.get("/api/discord-id", (_req, res) => {
-  const configured = Number.parseInt(process.env.PUBLIC_DISCORD_ID || "0", 10);
-  res.json({ discord_id: Number.isFinite(configured) ? configured : 0 });
+  const configured = String(process.env.PUBLIC_DISCORD_ID || "0").trim();
+  const discordId = /^\\d+$/.test(configured) ? configured : "0";
+  res.json({ success: true, discord_id: discordId });
 });
 
-// The DEX declares GET /api/user. Keep the response authenticated and explicit.
+// Configuration is returned directly, not wrapped in { configuration: ... }.
+app.get("/api/configuration", (_req, res) => {
+  res.json({
+    information_message: process.env.GL_INFORMATION_MESSAGE || "",
+    information_title: process.env.GL_INFORMATION_TITLE || "",
+    latest_client_version: process.env.GL_LATEST_CLIENT_VERSION || "",
+    latest_supported_growbuildo_version: process.env.GL_LATEST_GROWBUILDO_VERSION || "",
+    minimum_client_version: Number.parseInt(process.env.GL_MINIMUM_CLIENT_VERSION || "0", 10) || 0,
+    notification_message: process.env.GL_NOTIFICATION_MESSAGE || "",
+    notification_title: process.env.GL_NOTIFICATION_TITLE || "",
+    notification_version: Number.parseInt(process.env.GL_NOTIFICATION_VERSION || "0", 10) || 0,
+    warning_message: process.env.GL_WARNING_MESSAGE || "",
+    warning_show: Number.parseInt(process.env.GL_WARNING_SHOW || "0", 10) || 0,
+    warning_title: process.env.GL_WARNING_TITLE || ""
+  });
+});
+
+// Creator endpoints return List<Creator>, not a pagination wrapper.
+app.get("/api/creators", (_req, res) => res.json([]));
+app.get("/api/creators/popular", (_req, res) => res.json([]));
+
+// Script list endpoint returns ScriptListResponse. The database currently has
+// no script catalog, so return a valid empty page instead of fabricated records.
+app.get("/api/scripts", (req, res) => {
+  const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  res.json({ currentPage: page, data: [], lastPage: 1, total: 0 });
+});
+app.get("/api/scripts/popular", (_req, res) => res.json([]));
+
+// The DEX declares GET /api/user as ResponseUser whose user is the full User model.
 app.get("/api/user", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, discord_id, username, display_name, role
+      `SELECT id, discord_id, username, display_name, role, bio, motto, profile_url
        FROM app_users WHERE id = $1 LIMIT 1`,
       [req.auth.sub]
     );
     const row = result.rows[0];
     if (!row) return res.status(404).json({ success: false, message: "Pengguna tidak ditemukan", user: null });
-    return res.json({ success: true, message: "OK", user: toUserDto(row) });
+    return res.json({ success: true, message: "OK", user: toUserModel(row) });
   } catch (error) {
     console.error("user lookup error:", error.message);
     return res.status(500).json({ success: false, message: "Terjadi kesalahan server", user: null });
   }
 });
 
-// Profile mutation contract is not fully represented in the supplied DEX subset.
-// Do not silently accept writes with an invented schema.
+// The app sends a string map, but the exact accepted profile keys and upload
+// storage contract are not yet confirmed. Do not silently invent write behavior.
 app.all("/api/user/profile", (_req, res) => res.status(501).json({
   success: false,
-  message: "Endpoint profil belum diimplementasikan: schema request lengkap belum tersedia."
+  message: "Endpoint profil belum diimplementasikan: kontrak penyimpanan belum tersedia."
 }));
 
 app.use("/api", (_req, res) => res.status(501).json({
   success: false,
-  message: "Endpoint ini belum termasuk cakupan backend tahap pertama."
+  message: "Endpoint ini belum diimplementasikan pada backend independen."
 }));
 
 const port = Number(process.env.PORT || 3000);
