@@ -69,6 +69,18 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
+// Authenticated launcher heartbeat. A user is counted online for 90 seconds after the last heartbeat.
+app.post("/api/presence", requireAuth, async (req, res) => {
+  try {
+    await pool.query("UPDATE app_users SET last_seen_at = NOW() WHERE id = $1", [req.auth.sub]);
+    const result = await pool.query("SELECT COUNT(*)::int AS online FROM app_users WHERE last_seen_at > NOW() - INTERVAL '90 seconds'");
+    return res.json({ success: true, online: result.rows[0].online });
+  } catch (error) {
+    console.error("presence heartbeat:", error.message);
+    return res.status(500).json({ success: false, message: "Gagal memperbarui status online" });
+  }
+});
+
 app.get("/api/discord-id", (_req, res) => {
   const configured = String(process.env.PUBLIC_DISCORD_ID || process.env.DISCORD_CLIENT_ID || "0").trim();
   const discordId = /^\d+$/.test(configured) ? configured : "0";
