@@ -29,6 +29,7 @@ export async function initDb() {
     ALTER TABLE app_users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '';
     ALTER TABLE app_users ADD COLUMN IF NOT EXISTS motto TEXT NOT NULL DEFAULT '';
     ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_url TEXT NOT NULL DEFAULT '';
+    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_photo_key TEXT NOT NULL DEFAULT '';
 
     CREATE TABLE IF NOT EXISTS scripts (
       id BIGSERIAL PRIMARY KEY,
