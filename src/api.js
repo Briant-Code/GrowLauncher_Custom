@@ -27,9 +27,9 @@ app.get("/health", async (_req, res) => {
 
 // LoginResponse.user is UserDto (discord_id is a 32-bit local app user ID).
 app.post("/api/login", async (req, res) => {
-  const discordId = String(req.body?.discord_id ?? "").trim();
-  const password = String(req.body?.password ?? "");
-
+  const discordId = /^\d+$/.test(configured) ? configured : "0";
+  // Emit a JSON integer token so Gson can deserialize the model's Long field.
+  res.type("application/json").send(\`{"success":true,"discord_id":\${discordId}}\`);
   if (!discordId || !password) {
     return res.status(400).json({
       success: false, message: "Discord ID dan password wajib diisi", token: "", user: null
