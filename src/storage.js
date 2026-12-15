@@ -120,3 +120,43 @@ storageRouter.get("/scripts/file/*path", async (req,res) => {
     obj.Body.pipe(res);
   }catch(e){console.error("file fetch:",e.message);if(!res.headersSent)res.status(404).json({success:false,message:"File tidak ditemukan"});}
 });
+
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype))
+});
+
+storageRouter.post("/user/profile-photo", requireAuth, (req,res,next) => {
+  if (!ready()) return res.status(503).json({success:false,message:"Object storage belum siap"});
+  imageUpload.single("file")(req,res,error=>error?next(error):next());
+}, async (req,res) => {
+  if (!req.file) return res.status(400).json({success:false,message:"Foto JPG, PNG, atau WebP wajib diunggah (maks. 3 MB)."});
+  const ext = ({ "image/jpeg":".jpg", "image/png":".png", "image/webp":".webp" })[req.file.mimetype];
+  const key = `profile-photos/${req.auth.sub}/${randomUUID()}${ext}`;
+  try {
+    await s3.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:req.file.buffer,ContentType:req.file.mimetype}));
+    await pool.query("UPDATE app_users SET profile_photo_key=$1, profile_url=$2, updated_at=NOW() WHERE id=$3",
+      [key,`/api/user/profile-photo/${req.auth.sub}`,req.auth.sub]);
+    res.json({success:true,message:"Foto profil diperbarui",profile_url:`/api/user/profile-photo/${req.auth.sub}`});
+  } catch(e) {
+    await s3.send(new DeleteObjectCommand({Bucket:bucket,Key:key})).catch(()=>{});
+    console.error("profile photo upload:",e.message);
+    res.status(500).json({success:false,message:"Gagal menyimpan foto profil"});
+  }
+});
+
+storageRouter.get("/user/profile-photo/:userId", async (req,res) => {
+  const id=Number(req.params.userId);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(404).end();
+  try {
+    const r=await pool.query("SELECT profile_photo_key FROM app_users WHERE id=$1",[id]);
+    const key=r.rows[0]?.profile_photo_key;
+    if(!key||!key.startsWith("profile-photos/"))return res.status(404).end();
+    const obj=await s3.send(new GetObjectCommand({Bucket:bucket,Key:key}));
+    res.setHeader("Content-Type",obj.ContentType||"image/jpeg");
+    res.setHeader("Cache-Control","public, max-age=300");
+    if(obj.ContentLength)res.setHeader("Content-Length",String(obj.ContentLength));
+    obj.Body.pipe(res);
+  } catch(e){console.error("profile photo fetch:",e.message);if(!res.headersSent)res.status(404).end();}
+});
