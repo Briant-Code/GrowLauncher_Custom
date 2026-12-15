@@ -116,12 +116,20 @@ app.get("/api/user", requireAuth, async (req, res) => {
   }
 });
 
-// The app sends a string map, but the exact accepted profile keys and upload
-// storage contract are not yet confirmed. Do not silently invent write behavior.
-app.all("/api/user/profile", (_req, res) => res.status(501).json({
-  success: false,
-  message: "Endpoint profil belum diimplementasikan: kontrak penyimpanan belum tersedia."
-}));
+app.patch("/api/user/profile", requireAuth, async (req,res) => {
+  const allowed = ["bio","motto","name"];
+  const updates = Object.fromEntries(allowed.filter(k=>typeof req.body?.[k]==="string")
+    .map(k=>[k,req.body[k].trim().slice(0,500)]));
+  if(!Object.keys(updates).length)return res.status(400).json({success:false,message:"Tidak ada field profil valid"});
+  const columns={bio:"bio",motto:"motto",name:"display_name"};
+  const values=[],sets=[];
+  for(const [key,value] of Object.entries(updates)){values.push(value);sets.push(`${columns[key]}=${values.length}`);}
+  values.push(req.auth.sub);
+  try {
+    await pool.query(`UPDATE app_users SET ${sets.join(", ")},updated_at=NOW() WHERE id=${values.length}`,values);
+    res.json({success:true,message:"Profil diperbarui"});
+  } catch(e){console.error("profile update:",e.message);res.status(500).json({success:false,message:"Gagal memperbarui profil"});}
+});
 
 app.use("/api", (_req, res) => res.status(501).json({
   success: false,
