@@ -28,6 +28,9 @@ export async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '';
+    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS motto TEXT NOT NULL DEFAULT '';
+    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_url TEXT NOT NULL DEFAULT '';
     CREATE INDEX IF NOT EXISTS app_users_discord_id_idx ON app_users(discord_id);
   `);
 }
