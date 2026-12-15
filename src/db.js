@@ -1,10 +1,7 @@
 import pg from "pg";
 
 const { Pool } = pg;
-
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is required");
-}
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -30,6 +27,13 @@ export async function initDb() {
     ALTER TABLE app_users ADD COLUMN IF NOT EXISTS motto TEXT NOT NULL DEFAULT '';
     ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_url TEXT NOT NULL DEFAULT '';
     ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_photo_key TEXT NOT NULL DEFAULT '';
+    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS growid TEXT NOT NULL DEFAULT '';
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 
     CREATE TABLE IF NOT EXISTS scripts (
       id BIGSERIAL PRIMARY KEY,
@@ -49,7 +53,6 @@ export async function initDb() {
     CREATE INDEX IF NOT EXISTS scripts_creator_id_idx ON scripts(creator_id);
     CREATE INDEX IF NOT EXISTS scripts_visibility_status_idx ON scripts(visibility, status);
     CREATE INDEX IF NOT EXISTS scripts_created_at_idx ON scripts(created_at DESC);
-
     CREATE TABLE IF NOT EXISTS script_likes (
       script_id BIGINT NOT NULL REFERENCES scripts(id) ON DELETE CASCADE,
       user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
@@ -57,7 +60,6 @@ export async function initDb() {
       PRIMARY KEY (script_id, user_id)
     );
     CREATE INDEX IF NOT EXISTS script_likes_user_id_idx ON script_likes(user_id);
-
     CREATE INDEX IF NOT EXISTS app_users_discord_id_idx ON app_users(discord_id);
   `);
 }
