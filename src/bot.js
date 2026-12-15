@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
+import { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, ActivityType } from "discord.js";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { pool, initDb } from "./db.js";
@@ -48,7 +48,23 @@ const route = DISCORD_GUILD_ID
 await rest.put(route, { body: commands });
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
-client.once("ready", () => console.log(`Discord bot ready: ${client.user.tag}`));
+async function refreshOnlinePresence() {
+  try {
+    const r = await pool.query("SELECT COUNT(*)::int AS online FROM app_users WHERE last_seen_at > NOW() - INTERVAL '90 seconds'");
+    const online = r.rows[0]?.online ?? 0;
+    client.user.setPresence({
+      activities: [{ name: `GrowPrivate Online: ${online}`, type: ActivityType.Watching }],
+      status: "online"
+    });
+  } catch (error) {
+    console.error("presence update error:", error.message);
+  }
+}
+client.once("ready", async () => {
+  console.log(`Discord bot ready: ${client.user.tag}`);
+  await refreshOnlinePresence();
+  setInterval(refreshOnlinePresence, 15000);
+});
 
 async function getSetting(key) {
   const r = await pool.query("SELECT value FROM app_settings WHERE key = $1", [key]);
