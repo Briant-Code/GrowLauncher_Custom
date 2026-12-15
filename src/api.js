@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { pool, initDb } from "./db.js";
 import { createToken, requireAuth } from "./security.js";
 import { toLoginUserDto, toUserModel } from "./user.js";
+import { catalogRouter } from "./catalog.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -93,7 +94,7 @@ app.get("/api/configuration", (_req, res) => {
   });
 });
 
-// The regular creator endpoint is CreatorListResponse; popular is List<Creator>.
+// Catalog routes are registered before legacy placeholders so real database results win.\napp.use("/api", catalogRouter);\n\n// The regular creator endpoint is CreatorListResponse; popular is List<Creator>.
 app.get("/api/creators", (req, res) => {
   const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
