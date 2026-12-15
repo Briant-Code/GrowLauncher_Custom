@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/api.js",
     "start:bot": "node src/bot.js",
-    "check": "node --check src/api.js && node --check src/catalog.js && node --check src/bot.js && node --check src/db.js && node --check src/security.js && node --check src/user.js"
+    "check": "node --check src/api.js && node --check src/catalog.js && node --check src/bot.js && node --check src/db.js && node --check src/security.js && node --check src/user.js && node --check src/storage.js"
   },
   "engines": {
     "node": ">=20"
