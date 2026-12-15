@@ -95,7 +95,11 @@ app.get("/api/configuration", (_req, res) => {
   });
 });
 
-// Functional storage and catalog endpoints.\napp.use("/api", storageRouter);\napp.use("/api", catalogRouter);\n\n// The DEX declares GET /api/user as ResponseUser whose user is the full User model.
+// Functional storage and catalog endpoints.
+app.use("/api", storageRouter);
+app.use("/api", catalogRouter);
+
+// The DEX declares GET /api/user as ResponseUser whose user is the full User model.
 app.get("/api/user", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
