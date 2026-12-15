@@ -19,8 +19,8 @@ const creatorFrom = r => ({
 const creatorBase = `
   SELECT u.id,u.bio,u.created_at,u.motto,u.display_name,u.profile_url,u.role,
     COUNT(DISTINCT s.id)::int script_count,
-    COALESCE(SUM(DISTINCT s.downloads),0)::bigint total_downloads,
-    COUNT(DISTINCT l.script_id)::int likes_received
+    COALESCE((SELECT SUM(s2.downloads) FROM scripts s2 WHERE s2.creator_id=u.id AND s2.visibility='public' AND s2.status='approved'),0)::bigint total_downloads,
+    COUNT(l.user_id)::int likes_received
   FROM app_users u
   LEFT JOIN scripts s ON s.creator_id=u.id AND s.visibility='public' AND s.status='approved'
   LEFT JOIN script_likes l ON l.script_id=s.id
