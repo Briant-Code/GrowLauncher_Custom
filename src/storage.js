@@ -29,7 +29,7 @@ const upload = multer({
 
 function safeFileName(name) {
   const ext = path.extname(name || "").toLowerCase();
-  return [" .lua", ".txt", ".js", ".json"].includes(ext) ? ext : ".lua";
+  return [".lua", ".txt", ".js", ".json"].includes(ext) ? ext : ".lua";
 }
 
 async function streamObject(res, key, filename) {
@@ -42,7 +42,7 @@ async function streamObject(res, key, filename) {
 
 storageRouter.post("/scripts", requireAuth, (req, res, next) => {
   if (!ready()) return res.status(503).json({ success: false, message: "Object storage belum siap." });
-  upload.single("file")(req, res, error => error ? next(error) : next());
+  upload.any()(req, res, error => { if (error) return next(error); req.file = Array.isArray(req.files) ? req.files[0] : undefined; next(); });
 }, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, message: "File .lua, .txt, .js, atau .json wajib diunggah (maks. 5 MB)." });
   const title = String(req.body.title || "").trim().slice(0, 120);
