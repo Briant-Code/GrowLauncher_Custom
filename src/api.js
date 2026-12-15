@@ -5,6 +5,7 @@ import { pool, initDb } from "./db.js";
 import { createToken, requireAuth } from "./security.js";
 import { toLoginUserDto, toUserModel } from "./user.js";
 import { catalogRouter } from "./catalog.js";
+import { storageRouter } from "./storage.js";
 
 const app = express();
 app.disable("x-powered-by");
