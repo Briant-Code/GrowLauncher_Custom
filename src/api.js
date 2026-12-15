@@ -95,24 +95,7 @@ app.get("/api/configuration", (_req, res) => {
   });
 });
 
-// Catalog routes are registered before legacy placeholders so real database results win.\napp.use("/api", catalogRouter);\n\n// The regular creator endpoint is CreatorListResponse; popular is List<Creator>.
-app.get("/api/creators", (req, res) => {
-  const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
-  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  res.json({ current_page: page, data: [], last_page: 1, total: 0 });
-});
-app.get("/api/creators/popular", (_req, res) => res.json([]));
-
-// Script list endpoint returns ScriptListResponse. The database currently has
-// no script catalog, so return a valid empty page instead of fabricated records.
-app.get("/api/scripts", (req, res) => {
-  const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
-  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  res.json({ current_page: page, data: [], last_page: 1, total: 0 });
-});
-app.get("/api/scripts/popular", (_req, res) => res.json([]));
-
-// The DEX declares GET /api/user as ResponseUser whose user is the full User model.
+// Functional storage and catalog endpoints.\napp.use("/api", storageRouter);\napp.use("/api", catalogRouter);\n\n// The DEX declares GET /api/user as ResponseUser whose user is the full User model.
 app.get("/api/user", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
