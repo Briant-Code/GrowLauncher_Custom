@@ -74,9 +74,11 @@ app.get("/api/discord-id", (_req, res) => {
   res.json({ success: true, discord_id: discordId });
 });
 
-// Configuration is returned directly, not wrapped in { configuration: ... }.
+// ResponseConfiguration maps its configuration property to the JSON key "message".
 app.get("/api/configuration", (_req, res) => {
   res.json({
+    success: true,
+    message: {
     information_message: process.env.GL_INFORMATION_MESSAGE || "",
     information_title: process.env.GL_INFORMATION_TITLE || "",
     latest_client_version: process.env.GL_LATEST_CLIENT_VERSION || "",
@@ -88,11 +90,16 @@ app.get("/api/configuration", (_req, res) => {
     warning_message: process.env.GL_WARNING_MESSAGE || "",
     warning_show: Number.parseInt(process.env.GL_WARNING_SHOW || "0", 10) || 0,
     warning_title: process.env.GL_WARNING_TITLE || ""
+    }
   });
 });
 
-// Creator endpoints return List<Creator>, not a pagination wrapper.
-app.get("/api/creators", (_req, res) => res.json([]));
+// The regular creator endpoint is CreatorListResponse; popular is List<Creator>.
+app.get("/api/creators", (req, res) => {
+  const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  res.json({ current_page: page, data: [], last_page: 1, total: 0 });
+});
 app.get("/api/creators/popular", (_req, res) => res.json([]));
 
 // Script list endpoint returns ScriptListResponse. The database currently has
@@ -100,7 +107,7 @@ app.get("/api/creators/popular", (_req, res) => res.json([]));
 app.get("/api/scripts", (req, res) => {
   const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  res.json({ currentPage: page, data: [], lastPage: 1, total: 0 });
+  res.json({ current_page: page, data: [], last_page: 1, total: 0 });
 });
 app.get("/api/scripts/popular", (_req, res) => res.json([]));
 
@@ -114,7 +121,7 @@ app.get("/api/user", requireAuth, async (req, res) => {
     );
     const row = result.rows[0];
     if (!row) return res.status(404).json({ success: false, message: "Pengguna tidak ditemukan", user: null });
-    return res.json({ success: true, message: "OK", user: toUserModel(row) });
+    return res.json({ status: true, message: "OK", user: toUserModel(row) });
   } catch (error) {
     console.error("user lookup error:", error.message);
     return res.status(500).json({ success: false, message: "Terjadi kesalahan server", user: null });
