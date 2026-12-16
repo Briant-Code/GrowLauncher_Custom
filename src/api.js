@@ -94,6 +94,7 @@ app.get("/api/configuration", (_req, res) => {
       information_message: process.env.GL_INFORMATION_MESSAGE || "",
       information_title: process.env.GL_INFORMATION_TITLE || "",
       latest_client_version: process.env.GL_LATEST_CLIENT_VERSION || "",
+      latest_supported_growtopia_version: process.env.GL_LATEST_GROWTOPIA_VERSION || process.env.GL_LATEST_GROWBUILDO_VERSION || "",
       latest_supported_growbuildo_version: process.env.GL_LATEST_GROWBUILDO_VERSION || "",
       minimum_client_version: Number.parseInt(process.env.GL_MINIMUM_CLIENT_VERSION || "0", 10) || 0,
       notification_message: process.env.GL_NOTIFICATION_MESSAGE || "",
